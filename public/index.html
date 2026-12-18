@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>視傳系設備預約系統</title>
+    <!-- 網頁分頁圖示與行動裝置圖示 -->
+    <link rel="icon" type="image/png" href="./favicon.png">
+    <link rel="apple-touch-icon" href="./logo.png">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        vcd: {
+                            50: '#f0fbfb',
+                            100: '#dcf4f5',
+                            200: '#bce7e9',
+                            300: '#8cd3d6',
+                            400: '#54b7ba',
+                            500: '#1ba0a3', // 質感湖水綠/藍色
+                            600: '#148184',
+                            700: '#13686a',
+                            800: '#145355',
+                            900: '#134647',
+                            950: '#082829',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隱藏滾動條，保持頁籤乾淨 */
+        .scrollbar-none::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-none {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 自訂細緻滾動條 */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans min-h-screen text-slate-800 flex flex-col antialiased">
+
+    <!-- 頂部導航欄 (質感湖水綠 + 系所 VI Logo) -->
+    <header class="bg-vcd-500 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 sm:h-20">
+                <div class="flex items-center space-x-2.5 sm:space-x-3.5 min-w-0">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white p-0.5 shadow-sm shrink-0 flex items-center justify-center overflow-hidden">
+                        <img src="./logo.png" alt="視覺傳達設計系 Logo" class="w-full h-full object-contain rounded-full">
+                    </div>
+                    <div class="truncate">
+                        <h1 class="text-sm sm:text-lg font-black tracking-wider text-white truncate">
+                            視傳系設備預約系統
+                        </h1>
+                    </div>
+                </div>
+                
+                <!-- 前後台主頁面切換 -->
+                <div class="flex bg-black/15 p-1 rounded-xl border border-white/15 shrink-0">
+                    <button id="tab-student-btn" onclick="switchTab('student')" class="px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-300 flex items-center gap-1 bg-white text-vcd-900 shadow">
+                        <i class="fa-solid fa-user-graduate text-[10px] sm:text-xs"></i>
+                        <span>預約端</span>
+                    </button>
+                    <button id="tab-admin-btn" onclick="switchTab('admin')" class="px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-300 text-white/90 hover:text-white flex items-center gap-1">
+                        <i class="fa-solid fa-user-shield text-[10px] sm:text-xs"></i>
+                        <span>管理後台</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要工作區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+
+        <!-- ==================== 前台：預約端 ==================== -->
+        <section id="section-student" class="space-y-6 block">
+            
+            <!-- 子分頁切換籤 (支援行動端滑動) -->
+            <div class="flex border-b border-slate-200 overflow-x-auto whitespace-nowrap scrollbar-none">
+                <button id="student-subtab-announce" onclick="switchStudentSubtab('announce')" class="px-4 py-3 border-b-2 border-vcd-500 font-bold text-xs sm:text-sm text-vcd-700 transition-all flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-bullhorn text-vcd-500"></i>
+                    <span>設備與收費公告</span>
+                </button>
+                <button id="student-subtab-rules" onclick="switchStudentSubtab('rules')" class="px-4 py-3 border-b-2 border-transparent font-medium text-xs sm:text-sm text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-book-open text-vcd-500"></i>
+                    <span>器材與檔案規範</span>
+                </button>
+                <button id="student-subtab-booking" onclick="switchStudentSubtab('booking')" class="px-4 py-3 border-b-2 border-transparent font-medium text-xs sm:text-sm text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1.5 shrink-0">
+                    <i class="fa-regular fa-calendar-check"></i>
+                    <span>預約狀態與表單</span>
+                </button>
+            </div>
+
+            <!-- ==================== 子分頁 A: 設備與收費公告 ==================== -->
+            <div id="student-announce-view" class="space-y-6 sm:space-y-8 block">
+                
+                <!-- 設備預約與操作重要規範 -->
+                <div class="bg-rose-50/70 border border-rose-100 p-4 sm:p-6 rounded-2xl shadow-sm space-y-4">
+                    <div class="flex items-center gap-2 text-rose-700">
+                        <i class="fa-solid fa-circle-exclamation text-base"></i>
+                        <h3 class="font-black text-xs sm:text-base">設備預約與操作重要規範</h3>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-sm text-slate-600 font-medium">
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">1</span>
+                            <p class="leading-relaxed">未經允許，禁止自行操作設備，違反者將以校規處分。</p>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">2</span>
+                            <p class="leading-relaxed">敬請提前預約，每個時段限一組同學預約與使用。</p>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">3</span>
+                            <p class="leading-relaxed">本系採線上預約制，最晚需於使用前一天完成線上預約申請，不接受當天預約。</p>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">4</span>
+                            <p class="leading-relaxed">大圖輸出如自備紙材，其輸出之成敗責任請同學自行負擔。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 開放預約設備時段對照 -->
+                <div class="space-y-4">
+                    <div class="border-l-4 border-vcd-500 pl-3">
+                        <h3 class="text-xs sm:text-base font-black text-slate-800">開放預約設備時段對照</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4" id="announce-device-slots-container">
+                        <!-- 由 JavaScript 讀取後台設定後動態繪製 -->
+                    </div>
+                </div>
+
+                <!-- 設備使用收費標準 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    
+                    <!-- 左側：收費標準表格 -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                        <div class="px-4 py-4 bg-slate-900 text-white">
+                            <h3 class="font-black text-xs sm:text-base flex items-center gap-2">
+                                <i class="fa-solid fa-circle-dollar-to-slot"></i>
+                                <span>設備使用收費標準</span>
+                            </h3>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            
+                            <!-- 項目 1 -->
+                            <div class="p-4 sm:p-5 flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-4 items-start sm:items-center">
+                                <div class="flex items-center gap-2 shrink-0 sm:col-span-3">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                    <span class="font-black text-slate-800 text-xs sm:text-base">雷射切割機</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-600 sm:col-span-9 leading-relaxed">
+                                    <strong class="text-slate-800 font-bold">$120 / 小時</strong>
+                                    <span class="text-slate-400 sm:ml-1">(未達一小時以 1 小時計算，包含現場檔案修改時間)</span>
+                                </div>
+                            </div>
+
+                            <!-- 項目 2 -->
+                            <div class="p-4 sm:p-5 flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-4 items-start sm:items-center">
+                                <div class="flex items-center gap-2 shrink-0 sm:col-span-3">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                                    <span class="font-black text-slate-800 text-xs sm:text-base">大圖輸出</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-600 sm:col-span-9 leading-relaxed">
+                                    <strong class="text-slate-800 font-bold">$30 / 才</strong>
+                                    <span class="text-slate-400 sm:ml-1">(計算公式：長 × 寬 (cm) ÷ 900 × $30 為所需費用)</span>
+                                </div>
+                            </div>
+
+                            <!-- 項目 3 -->
+                            <div class="p-4 sm:p-5 flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-4 items-start sm:items-center">
+                                <div class="flex items-center gap-2 shrink-0 sm:col-span-3">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                    <span class="font-black text-slate-800 text-xs sm:text-base">冷裱設備</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-600 sm:col-span-9 leading-relaxed">
+                                    <strong class="text-slate-800 font-bold">$10 / 才</strong>
+                                    <span class="text-slate-400 sm:ml-1">(計算公式：長 × 寬 (cm) ÷ 900 × $10 為所需費用)</span>
+                                </div>
+                            </div>
+
+                            <!-- 項目 4 -->
+                            <div class="p-4 sm:p-5 flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-4 items-start">
+                                <div class="flex items-center gap-2 shrink-0 sm:col-span-3">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                                    <span class="font-black text-slate-800 text-xs sm:text-base">包裝切割機</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-600 sm:col-span-9 space-y-1">
+                                    <div>
+                                        <strong class="text-slate-800 font-bold">$40 / 才</strong>
+                                        <span class="text-slate-400 sm:ml-1">(適用三軸 TANB-1410 與御牧 CFL-605RT)</span>
+                                    </div>
+                                    <p class="text-[11px] text-rose-500 font-medium">※ 切割超出 3 分鐘一才多收 $10，3 分鐘後每超出 1 分鐘多收 $10</p>
+                                </div>
+                            </div>
+
+                            <!-- 項目 5 -->
+                            <div class="p-4 sm:p-5 flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-4 items-start sm:items-center">
+                                <div class="sm:col-span-3 flex items-center gap-2 shrink-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                    <span class="font-black text-slate-800 text-xs sm:text-base">COPIC 麥克筆補充</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-600 sm:col-span-9 leading-relaxed">
+                                    <strong class="text-slate-800 font-bold">$10 / 度</strong>
+                                    <span class="text-slate-400 sm:ml-1">(自助加墨，補充刻度計算，墨水顏色以現場實際庫存為主)</span>
+                                </div>
+                            </div>
+
+                            <!-- 項目 6 -->
+                            <div class="p-4 sm:p-5 flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-4 items-start sm:items-center">
+                                <div class="sm:col-span-3 flex items-center gap-2 shrink-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                                    <span class="font-black text-slate-800 text-xs sm:text-base">數位製版機</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-600 sm:col-span-9 w-full">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div class="flex justify-between items-center bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+                                            <span class="font-medium text-slate-600">XS <span class="text-slate-400 font-mono text-[11px]">(200×80mm)</span></span>
+                                            <strong class="text-slate-800 font-bold">$150</strong>
+                                        </div>
+                                        <div class="flex justify-between items-center bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+                                            <span class="font-medium text-slate-600">S <span class="text-slate-400 font-mono text-[11px]">(200×200mm)</span></span>
+                                            <strong class="text-slate-800 font-bold">$250</strong>
+                                        </div>
+                                        <div class="flex justify-between items-center bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+                                            <span class="font-medium text-slate-600">M <span class="text-slate-400 font-mono text-[11px]">(200×340mm)</span></span>
+                                            <strong class="text-slate-800 font-bold">$350</strong>
+                                        </div>
+                                        <div class="flex justify-between items-center bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+                                            <span class="font-medium text-slate-600">L <span class="text-slate-400 font-mono text-[11px]">(200×450mm)</span></span>
+                                            <strong class="text-slate-800 font-bold">$400</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右側：UV直噴收費標準 -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between min-h-[460px]">
+                        <div class="p-5 space-y-4">
+                            <div class="flex items-center gap-2 text-rose-600">
+                                <i class="fa-solid fa-palette text-lg"></i>
+                                <h3 class="font-black text-xs sm:text-base">UV 直噴機收費標準</h3>
+                            </div>
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                最大噴印面積 A3 (30×42cm)，厚度限制 1cm 以內，材質磅數無限制。基本費用一律 <strong class="text-rose-600">$50</strong> 起算。
+                            </p>
+
+                            <div class="border border-slate-100 rounded-xl overflow-hidden">
+                                <div class="grid grid-cols-2 bg-slate-50 text-slate-500 font-bold text-[10px] sm:text-xs p-2.5 border-b border-slate-100">
+                                    <div>限制尺寸 (長 × 寬)</div>
+                                    <div class="text-right">印刷價格</div>
+                                </div>
+                                <div class="divide-y divide-slate-50 text-xs text-slate-700 font-medium max-h-[220px] overflow-y-auto">
+                                    <div class="grid grid-cols-2 p-2"><span>5 × 5 cm 內</span><strong class="text-right text-slate-900">$20</strong></div>
+                                    <div class="grid grid-cols-2 p-2"><span>5 × 10 cm 內</span><strong class="text-right text-slate-900">$30</strong></div>
+                                    <div class="grid grid-cols-2 p-2"><span>10 × 10 cm 內</span><strong class="text-right text-slate-900">$50</strong></div>
+                                    <div class="grid grid-cols-2 p-2"><span>15 × 15 cm 內</span><strong class="text-right text-slate-900">$60</strong></div>
+                                    <div class="grid grid-cols-2 p-2"><span>20 × 20 cm 內</span><strong class="text-right text-slate-900">$70</strong></div>
+                                    <div class="grid grid-cols-2 p-2"><span>25 × 25 cm 內</span><strong class="text-right text-slate-900">$100</strong></div>
+                                    <div class="grid grid-cols-2 p-2"><span>28 × 30 cm 內</span><strong class="text-right text-slate-900">$120</strong></div>
+                                    <div class="grid grid-cols-2 p-2 bg-vcd-50/50"><span>A3 尺寸內</span><strong class="text-right text-vcd-600 font-bold">$150</strong></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-amber-50/60 border border-amber-100/80 p-4 m-5 rounded-xl space-y-1.5">
+                            <div class="text-amber-800 font-black text-xs flex items-center gap-1">
+                                <i class="fa-solid fa-lightbulb"></i>
+                                <span>直噴注意須知：</span>
+                            </div>
+                            <ol class="list-decimal pl-4 text-[11px] text-amber-700 font-medium space-y-1">
+                                <li>費用以「長寬之最大尺寸」為標準對照。</li>
+                                <li>加印白墨時，將視圖檔範圍另外微幅調整印刷費。</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ==================== 器材與檔案規範分頁 ==================== -->
+            <div id="student-rules-view" class="space-y-6 hidden">
+                
+                <!-- 器材預約使用流程 -->
+                <div class="bg-amber-50 border border-amber-200 p-4 sm:p-6 rounded-2xl shadow-sm space-y-3">
+                    <div class="flex items-center gap-2.5 text-amber-800">
+                        <i class="fa-solid fa-circle-info text-base sm:text-lg"></i>
+                        <h3 class="font-black text-sm sm:text-base">系上器材預約使用流程</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-amber-900 font-bold leading-relaxed">
+                        💡 重要提醒：如預約成功，將由當班 TA 本人親自以電話聯絡預約同學，確認後續檔案準備狀況、耗材及現場注意事項，請同學務必填寫正確的聯絡電話。
+                    </p>
+                </div>
+
+                <!-- 檔案與注意事項網格 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- 卡片 1: 大圖輸出 / 冷裱檔案規範 -->
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-indigo-100/80 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2.5 text-indigo-700 border-b border-indigo-50 pb-3">
+                            <i class="fa-solid fa-print text-lg"></i>
+                            <h4 class="font-black text-sm sm:text-base">大圖輸出 / 冷裱檔案規範</h4>
+                        </div>
+                        <div class="space-y-4 text-xs sm:text-sm text-slate-600 font-medium">
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-indigo-950 flex items-center gap-1">1. 檔案基本格式</h5>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-500">
+                                    <li>PDF 檔或 AI 檔（建議使用 <span class="bg-indigo-50 text-indigo-700 px-1 rounded font-bold">CC 版本</span>）。</li>
+                                    <li>色彩模式請一律設定為 <span class="text-indigo-900 font-bold">CMYK</span>，DPI 需設定為 <span class="text-indigo-900 font-bold">150 以上</span>。</li>
+                                    <li>檔案文字務必全部 <span class="text-rose-500 font-extrabold">建立外框 (Outline)</span>（快捷鍵 <kbd class="bg-slate-100 border border-slate-200 px-1 py-0.5 rounded font-mono text-[10px]">Ctrl+A</kbd> ➔ <kbd class="bg-slate-100 border border-slate-200 px-1 py-0.5 rounded font-mono text-[10px]">Ctrl+Shift+O</kbd>）。</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-indigo-950 flex items-center gap-1">2. 尺寸與版面限制</h5>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-500">
+                                    <li>工作區域單邊需控制在 <span class="text-indigo-900 font-bold">900mm 以內</span>（含出血範圍）。</li>
+                                    <li>若後續需要冷裱，成品寬度建議控制在 <span class="text-indigo-900 font-bold">800mm 以內</span>。</li>
+                                    <li>若輸出後需要使用包裝切割機裁切，或圖檔本身為白色底，檔案內務必手動做 <span class="text-indigo-900 font-bold">裁切標記</span>。</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-indigo-950 flex items-center gap-1">3. 材料與現場作業</h5>
+                                <ul class="list-none pl-1 space-y-1 text-slate-500">
+                                    <li>(1) 自備紙張磅數限定 120–280 磅（不可超過 300 磅）。</li>
+                                    <li>(2) 請自行多準備 3–5 份材料備用。</li>
+                                    <li>(3) 現場不提供幫忙修改檔案的服務，可自行攜帶筆電在現場進行快速微調。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片 2: 包裝切割機檔案規範 -->
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-sky-100/80 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2.5 text-sky-700 border-b border-sky-50 pb-3">
+                            <i class="fa-solid fa-crop-simple text-lg"></i>
+                            <h4 class="font-black text-sm sm:text-base">包裝切割機檔案規範</h4>
+                        </div>
+                        <div class="space-y-4 text-xs sm:text-sm text-slate-600 font-medium">
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-sky-950 flex items-center gap-1">1. 檔案基本格式</h5>
+                                <ul class="list-none pl-1 space-y-1 text-slate-500">
+                                    <li>(1) AI 檔（CS6 版本）</li>
+                                    <li>(2) 切割機只讀取實體路徑，若在軟體中將直線勾選改為「虛線」，機器讀到的仍是一條直線，切割出來依舊會是實線。</li>
+                                    <li>(3) 一般包裝的摺線不用虛線，直接畫直線即可（機器無法處理過於細緻的線條）。</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-sky-950 flex items-center gap-1">2. 顏色色票與線條規範</h5>
+                                <ul class="list-none pl-1 space-y-1 text-slate-500">
+                                    <li>(1) 割線：藍色 (C100 M100)</li>
+                                    <li>(2) 壓線：綠色 (C100 Y100)</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-sky-950 flex items-center gap-1">3. 材料與複合加工</h5>
+                                <ul class="list-none pl-1 space-y-1 text-slate-500">
+                                    <li>(1) 材料請準備 3–5 份（供 TA 測試刀壓及預防割壞）。</li>
+                                    <li>(2) 若檔案需要先進行大圖或 UV 輸出再進行切割，裁切標記（定位線）請務必依照檔案的「最大外框」進行製作。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片 3: 平台 UV 直噴機 -->
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-rose-100/80 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2.5 text-rose-700 border-b border-rose-50 pb-3">
+                            <i class="fa-solid fa-layer-group text-lg"></i>
+                            <h4 class="font-black text-sm sm:text-base">UV 直噴機檔案規範</h4>
+                        </div>
+                        <div class="space-y-4 text-xs sm:text-sm text-slate-600 font-medium">
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-rose-950 flex items-center gap-1">1. 檔案與圖層設定</h5>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-500">
+                                    <li>AI 檔，需降轉成 CC 版本。</li>
+                                    <li>檔案文字需轉外框（快捷鍵 <kbd class="bg-slate-100 border border-slate-200 px-1 py-0.5 rounded font-mono text-[10px]">Ctrl+A</kbd> ➔ <kbd class="bg-slate-100 border border-slate-200 px-1 py-0.5 rounded font-mono text-[10px]">Ctrl+Shift+O</kbd>）。</li>
+                                    <li>可印製白墨與亮霧膜，但必須使用專屬色票填色，且必須分圖層管理（底材若為透明，建議印白墨較顯色）。</li>
+                                    <li>圖層分層結構需為：白墨層、CMYK 層、亮霧膜層（各獨立一層）。</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-rose-950 flex items-center gap-1">2. 材料與物件限制</h5>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-500">
+                                    <li>材料請準備 3–5 份備用。</li>
+                                    <li>最大印刷範圍為 A3。</li>
+                                    <li>幾乎所有材質皆可直噴，但物件表面的最高點與最低點落差不能超過 2mm，否則印刷噴墨會模糊。</li>
+                                    <li>圖面四周請留白至少 10mm，以便固定。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片 4: 數位製版機 -->
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-emerald-100/80 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2.5 text-emerald-700 border-b border-emerald-50 pb-3">
+                            <i class="fa-solid fa-stamp text-lg"></i>
+                            <h4 class="font-black text-sm sm:text-base">數位製版檔案規範</h4>
+                        </div>
+                        <div class="space-y-4 text-xs sm:text-sm text-slate-600 font-medium">
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-emerald-950 flex items-center gap-1">1. 檔案規格</h5>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-500">
+                                    <li>PDF 檔與色彩黑白。</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-1.5">
+                                <h5 class="font-extrabold text-emerald-950 flex items-center gap-1">2. 電子檔案製圖尺寸</h5>
+                                <p class="text-slate-500 mb-1.5 pl-1">電腦端新增檔案時，請依據需求設定為以下特定尺寸（單位：mm）：</p>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-500 font-mono font-bold text-emerald-800">
+                                    <li>200x80mm</li>
+                                    <li>200x200mm</li>
+                                    <li>200x340mm</li>
+                                    <li>200x450mm</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ==================== 預約狀態與表單 ==================== -->
+            <div id="student-booking-view" class="space-y-6 hidden">
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    
+                    <!-- 左側：互動月曆 -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-100">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex flex-col">
+                                    <h2 class="text-sm font-black text-vcd-900 tracking-wide flex items-center gap-1.5">
+                                        <i class="fa-regular fa-calendar-days text-vcd-500"></i>
+                                        <span id="calendar-month-year">2026 年 12 月</span>
+                                    </h2>
+                                    <p class="text-[10px] sm:text-[11px] text-slate-400 mt-1">點擊特定日期可於右側表單快速帶入並載入時段</p>
+                                </div>
+                                <div class="flex items-center gap-1 bg-slate-50 p-1 rounded-lg border border-slate-100 shrink-0">
+                                    <button type="button" onclick="changeMonth(-1)" aria-label="上個月" class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-white text-slate-600 hover:shadow-sm transition-all">
+                                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                                    </button>
+                                    <button type="button" onclick="changeMonth(1)" aria-label="下個月" class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-white text-slate-600 hover:shadow-sm transition-all">
+                                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 星期標籤 -->
+                            <div class="grid grid-cols-7 gap-1 text-center font-bold text-[10px] sm:text-xs text-slate-400 mb-2 uppercase tracking-wider">
+                                <div class="text-rose-500">日</div>
+                                <div>一</div>
+                                <div>二</div>
+                                <div>三</div>
+                                <div>四</div>
+                                <div>五</div>
+                                <div class="text-vcd-500">六</div>
+                            </div>
+                            
+                            <!-- 月曆格子 -->
+                            <div class="grid grid-cols-7 gap-1 sm:gap-2.5" id="calendar-grid">
+                                <!-- 由 JS 動態繪製 -->
+                            </div>
+
+                            <!-- 狀態說明圖例 -->
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500">
+                                <span class="flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                    已通過
+                                </span>
+                                <span class="flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                    審核中
+                                </span>
+                                <span class="text-slate-400 text-[10px]">
+                                    ※ 點選日期可於下方查看該日詳細時段佔用狀況
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 設備預約詳情常駐顯示區 -->
+                        <div id="day-details-panel" class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-100">
+                            <!-- 由 JS 動態繪製 -->
+                        </div>
+                    </div>
+
+                    <!-- 右側：常駐型預約申請表單 -->
+                    <div class="lg:col-span-5 bg-white p-4 sm:p-6 rounded-2xl shadow-md border border-slate-100/80 space-y-5">
+                        
+                        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                            <div class="bg-vcd-50 text-vcd-600 p-2 rounded-lg">
+                                <i class="fa-solid fa-file-invoice text-base"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm sm:text-base font-black text-slate-800">預約申請表單</h3>
+                                <p class="text-[10px] text-slate-400 mt-0.5">請確認選擇正確的預約日期與設備</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-rose-50 border border-rose-100 p-3 rounded-xl flex items-start gap-2.5 text-rose-700">
+                            <i class="fa-solid fa-triangle-exclamation text-xs mt-0.5 shrink-0"></i>
+                            <p class="text-[10px] sm:text-[11px] leading-relaxed font-semibold">
+                                注意：依系辦規定，最晚必須在前一天完成線上申請。今日及過去時段不開放填單。
+                            </p>
+                        </div>
+
+                        <form id="booking-submit-form" onsubmit="handleBookingSubmit(event)" class="space-y-4">
+                            
+                            <div>
+                                <label for="form-date-input" class="block text-xs font-bold text-slate-500 mb-1.5 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-calendar-check text-slate-400 text-[11px]"></i> 預約日期
+                                </label>
+                                <div class="relative">
+                                    <input type="date" id="form-date-input" onchange="handleDateInputChange(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs font-bold text-slate-700 focus:bg-white focus:ring-2 focus:ring-vcd-500 outline-none transition-all cursor-pointer">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="form-device-select" class="block text-xs font-bold text-slate-500 mb-1.5 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-print text-slate-400 text-[11px]"></i> 選擇預約設備
+                                </label>
+                                <select id="form-device-select" onchange="syncDeviceSelect(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-vcd-500 transition-all cursor-pointer">
+                                    <!-- 由 JS 填充 -->
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1.5 flex items-center gap-1.5">
+                                    <i class="fa-regular fa-clock text-slate-400 text-[11px]"></i> 選擇時段 (可複選，每時段限一組)
+                                </label>
+                                <div id="form-slots-container" class="space-y-1.5 max-h-[240px] overflow-y-auto pr-1 bg-slate-50/50 p-2.5 rounded-xl border border-slate-100">
+                                    <!-- 動態填入時段項目 -->
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="student-class" class="block text-[11px] sm:text-xs font-bold text-slate-500 mb-1.5">借用班級</label>
+                                    <input type="text" id="student-class" required placeholder="例：視傳三甲" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs focus:bg-white focus:ring-2 focus:ring-vcd-500 outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label for="student-name" class="block text-[11px] sm:text-xs font-bold text-slate-500 mb-1.5">借用人姓名</label>
+                                    <input type="text" id="student-name" required placeholder="請輸入姓名" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs focus:bg-white focus:ring-2 focus:ring-vcd-500 outline-none transition-all">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="student-phone" class="block text-xs font-bold text-slate-500 mb-1.5">聯絡電話</label>
+                                <input type="tel" id="student-phone" required placeholder="例：0912345678" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs focus:bg-white focus:ring-2 focus:ring-vcd-500 outline-none transition-all">
+                            </div>
+
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex gap-2">
+                                <input type="checkbox" id="terms-agree" required class="mt-0.5 rounded border-slate-300 text-vcd-600 focus:ring-vcd-500 shrink-0">
+                                <label for="terms-agree" class="text-[10px] text-slate-500 leading-relaxed font-medium cursor-pointer">
+                                    我已知悉並詳閱設備操作規範，且預約當日會提前 5 分鐘抵達。
+                                </label>
+                            </div>
+
+                            <button type="submit" id="booking-submit-btn" class="w-full py-3 bg-vcd-500 hover:bg-vcd-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold shadow-lg shadow-vcd-500/20 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                                <span>送出預約申請</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ==================== 後台：管理端後台 ==================== -->
+        <section id="section-admin" class="space-y-6 sm:space-y-8 hidden">
+            <!-- 後台頂部資訊卡 -->
+            <div class="bg-slate-900 text-white p-5 sm:p-6 rounded-2xl shadow-md border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="bg-amber-500/10 text-amber-400 p-2.5 rounded-xl border border-amber-500/20 shrink-0">
+                        <i class="fa-solid fa-user-gear text-xl sm:text-2xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 class="text-sm sm:text-lg font-bold">當班 TA 核准控制台</h2>
+                            <span id="db-status-badge" class="text-[9px] sm:text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                                <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span> 已連線雲端資料庫
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">核准同學預約、指定值班 TA 與管理每週固定開放時段</p>
+                    </div>
+                </div>
+                <button type="button" onclick="logoutAdmin()" class="px-4 py-2 bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 self-stretch md:self-auto justify-center">
+                    <i class="fa-solid fa-lock text-xs"></i> 鎖定後台並登出
+                </button>
+            </div>
+
+            <!-- 後台雙分頁 -->
+            <div class="flex border-b border-slate-200 overflow-x-auto whitespace-nowrap scrollbar-none">
+                <button id="admin-subtab-review" onclick="switchAdminSubtab('review')" class="px-5 py-3 border-b-2 border-vcd-500 font-bold text-xs sm:text-sm text-vcd-700 transition-all flex items-center gap-2 shrink-0">
+                    <i class="fa-solid fa-signature"></i> 預約申請審核 <span id="pending-badge" class="ml-1 px-2 py-0.5 text-xs bg-rose-100 text-rose-600 rounded-full font-black">0</span>
+                </button>
+                <button id="admin-subtab-slots" onclick="switchAdminSubtab('slots')" class="px-5 py-3 border-b-2 border-transparent font-medium text-xs sm:text-sm text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2 shrink-0">
+                    <i class="fa-solid fa-calendar-minus"></i> 設備開放時段
+                </button>
+            </div>
+
+            <!-- 後台子模組 A：預約審核中心 -->
+            <div id="admin-module-review" class="space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="px-4 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="font-bold text-slate-800 flex items-center gap-2 text-xs sm:text-base mr-1">
+                                    <i class="fa-solid fa-list-check text-vcd-500"></i> 當前所有預約申請
+                                </h3>
+                                <!-- 匯出 CSV 按鈕 -->
+                                <button type="button" onclick="exportBookingsCSV()" class="px-3 py-1 bg-vcd-50 border border-vcd-200 hover:bg-vcd-100 text-vcd-700 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-sm shrink-0">
+                                    <i class="fa-solid fa-file-csv text-[11px]"></i> 匯出 CSV
+                                </button>
+                                <!-- 清除所有預約按鈕 -->
+                                <button type="button" onclick="triggerClearAllBookings()" class="px-3 py-1 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-sm shrink-0">
+                                    <i class="fa-solid fa-trash-can text-[10px]"></i> 清除所有資料
+                                </button>
+                            </div>
+                            <p class="text-[10px] text-slate-400">⚡ 高速載入已啟用：畫面顯示近 60 天與未來預約，更早的歷史紀錄可透過「匯出 CSV」完整下載。</p>
+                        </div>
+                        <!-- 篩選器 -->
+                        <div class="flex gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0 scrollbar-none whitespace-nowrap">
+                            <button type="button" onclick="filterAdminBookings('all')" id="filter-btn-all" class="px-2.5 py-1 bg-vcd-600 text-white text-xs font-semibold rounded-lg transition-all">全部</button>
+                            <button type="button" onclick="filterAdminBookings('pending')" id="filter-btn-pending" class="px-2.5 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-semibold rounded-lg transition-all">待審核</button>
+                            <button type="button" onclick="filterAdminBookings('approved')" id="filter-btn-approved" class="px-2.5 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-semibold rounded-lg transition-all">已通過</button>
+                            <button type="button" onclick="filterAdminBookings('rejected')" id="filter-btn-rejected" class="px-2.5 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-semibold rounded-lg transition-all">已拒絕</button>
+                        </div>
+                    </div>
+
+                    <!-- 審核表格 -->
+                    <div class="overflow-x-auto scrollbar-none">
+                        <table class="min-w-[700px] w-full divide-y divide-slate-200 text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-6 py-4">預約設備</th>
+                                    <th class="px-6 py-4">預約日期 / 時段</th>
+                                    <th class="px-6 py-4">申請人資訊</th>
+                                    <th class="px-6 py-4">狀態</th>
+                                    <th class="px-6 py-4 text-right">核准管理</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100" id="admin-booking-rows">
+                                <!-- 由 JS 動態填充 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 後台子模組 B：設備開放時段 -->
+            <div id="admin-module-slots" class="space-y-6 hidden">
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 pb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-xs sm:text-lg flex items-center gap-2">
+                                <i class="fa-solid fa-toggle-on text-vcd-500"></i> 設備開放時段
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-1">點擊特定格子進行調整，調整完畢後請點擊「儲存設定」按鈕。未開放時段將呈灰色，不允許預約。</p>
+                        </div>
+                        
+                        <div class="flex items-center gap-3 w-full lg:w-auto flex-wrap sm:flex-nowrap">
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                                <span class="text-xs font-bold text-slate-500 shrink-0">切換設備：</span>
+                                <select id="admin-slot-device-select" onchange="handleAdminDeviceChange()" class="w-full sm:w-auto bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-vcd-500 outline-none">
+                                    <!-- 設備選項由 JS 填充 -->
+                                </select>
+                            </div>
+                            <button type="button" id="btn-toggle-device-disable" onclick="toggleDeviceDisable()" class="w-full sm:w-auto justify-center px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap">
+                                <i class="fa-solid fa-power-off text-[10px]"></i> <span>一鍵停用此設備</span>
+                            </button>
+                            <button type="button" id="btn-save-slots" onclick="saveAllSlotSettings()" class="w-full sm:w-auto justify-center px-4 py-1.5 bg-vcd-500 hover:bg-vcd-600 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-all shadow-md flex items-center gap-1.5 whitespace-nowrap">
+                                <i class="fa-solid fa-floppy-disk text-[10px]"></i> <span>儲存設定</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="admin-device-disabled-banner" class="hidden mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 text-rose-700 text-xs font-bold">
+                            <i class="fa-solid fa-triangle-exclamation text-sm shrink-0"></i>
+                            <span>此設備目前已「全時段停用」（維修／暫停開放中）。原本設定好的週一至週五時段已為您安全保留，日後點擊「恢復啟用此設備」即可立即還原！</span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto scrollbar-none">
+                        <div class="min-w-[750px]">
+                            <div class="grid grid-cols-6 gap-2 text-center text-xs font-bold text-slate-500 mb-2">
+                                <div class="bg-slate-100 py-2 rounded-lg">時段 / 星期</div>
+                                <div class="bg-slate-50 py-2 rounded-lg text-slate-700">週一 (Mon)</div>
+                                <div class="bg-slate-50 py-2 rounded-lg text-slate-700">週二 (Tue)</div>
+                                <div class="bg-slate-50 py-2 rounded-lg text-slate-700">週三 (Wed)</div>
+                                <div class="bg-slate-50 py-2 rounded-lg text-slate-700">週四 (Thu)</div>
+                                <div class="bg-slate-50 py-2 rounded-lg text-slate-700">週五 (Fri)</div>
+                            </div>
+                            <div class="space-y-2" id="slot-matrix-grid">
+                                <!-- 矩陣內容由 JS 動態輸出 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-slate-900 text-slate-500 py-6 border-t border-slate-800 text-center text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex items-center justify-center gap-2">
+            <img src="./logo.png" alt="Logo" class="w-5 h-5 rounded-full bg-white p-0.5 opacity-80">
+            <p>視傳系設備預約系統</p>
+        </div>
+    </footer>
+
+
+    <!-- ==================== 各種彈出式對話框與視窗 ==================== -->
+
+    <!-- 1. 後台密碼驗證護欄視窗 -->
+    <div id="dialog-auth-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden transition-all duration-300">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-100 overflow-hidden mx-4">
+            <div class="bg-vcd-600 text-white p-6 text-center relative">
+                <div class="bg-white/10 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/20">
+                    <i class="fa-solid fa-shield-halved text-2xl text-white"></i>
+                </div>
+                <h3 class="text-base font-bold">系辦與值班 TA 管理通道</h3>
+                <p class="text-xs text-white/80 font-light mt-1">請輸入專屬解鎖密碼進行身分驗證</p>
+            </div>
+            <form id="auth-gate-form" onsubmit="handleAuthSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="admin-pwd" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">解鎖密碼 (Password)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i class="fa-solid fa-key"></i>
+                        </span>
+                        <input type="password" id="admin-pwd" required placeholder="請輸入管理密碼..." class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-9 pr-4 text-xs font-bold text-slate-800 tracking-widest placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-vcd-500 outline-none transition-all">
+                    </div>
+                    <p id="auth-error-msg" class="text-rose-500 text-[10px] font-semibold mt-2 hidden flex items-center gap-1">
+                        <i class="fa-solid fa-triangle-exclamation"></i> 密碼錯誤，請重新輸入！
+                    </p>
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="cancelAdminEntry()" class="flex-1 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 text-xs font-bold transition-all">
+                        返回預約端
+                    </button>
+                    <button type="submit" id="auth-submit-btn" class="flex-1 py-2 bg-vcd-600 hover:bg-vcd-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all">
+                        驗證登入
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. 後台核准時：指派值班 TA 彈出視窗 -->
+    <div id="dialog-assign-ta" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-100 overflow-hidden mx-4">
+            <div class="bg-emerald-600 text-white p-5 text-center relative">
+                <div class="bg-white/10 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <i class="fa-solid fa-user-check text-lg"></i>
+                </div>
+                <h3 class="font-bold text-sm">簽核與指派當班 TA</h3>
+                <p class="text-xs text-emerald-100 font-light mt-0.5">系辦落實「誰接單、誰負責」之管理制度</p>
+            </div>
+            <form id="assign-ta-form" onsubmit="handleAssignTASubmit(event)" class="p-5 space-y-4">
+                <div>
+                    <label for="operator-ta" class="block text-xs font-bold text-slate-500 mb-1.5">負責操作 TA 姓名</label>
+                    <input type="text" id="operator-ta" required placeholder="請輸入值班/操作 TA 姓名" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all">
+                    <p class="text-[10px] text-slate-400 mt-1.5">※ 核准後，同學端預約時段將能同步看見負責的操作 TA 姓名。</p>
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeAssignTADialog()" class="flex-1 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 text-xs font-bold transition-all">
+                        取消
+                    </button>
+                    <button type="submit" id="assign-ta-submit-btn" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all">
+                        確認核准簽收
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. 後台：清除所有預約確認彈出對話框 -->
+    <div id="dialog-clear-all-confirm" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all mx-4">
+            <div class="bg-rose-600 text-white p-5 text-center relative">
+                <div class="bg-white/10 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                </div>
+                <h3 class="font-bold text-sm">確定要清除所有預約紀錄？</h3>
+                <p class="text-xs text-rose-100 font-light mt-0.5">系辦安全警告防線</p>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    此操作將會<strong class="text-rose-600 font-bold">永久刪除</strong>資料庫內目前所有的預約申請案（包含待審核、已過件、已駁回）。建議先點擊「匯出 CSV」備份後再執行。
+                </p>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeClearAllDialog()" class="flex-1 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 text-xs font-bold transition-all">
+                        取消返回
+                    </button>
+                    <button type="button" onclick="confirmClearAllBookings()" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-all">
+                        確認清除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 後台：單筆操作確認對話框 -->
+    <div id="dialog-single-action-confirm" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all mx-4">
+            <div id="single-action-header" class="bg-rose-600 text-white p-5 text-center relative">
+                <div class="bg-white/10 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <i id="single-action-icon" class="fa-solid fa-circle-question text-xl"></i>
+                </div>
+                <h3 id="single-action-title" class="font-bold text-sm">確認執行操作？</h3>
+                <p class="text-xs text-white/80 font-light mt-0.5">TA 後台管理確認</p>
+            </div>
+            <div class="p-5 space-y-4">
+                <p id="single-action-desc" class="text-xs text-slate-600 leading-relaxed text-center"></p>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeSingleActionDialog()" class="flex-1 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 text-xs font-bold transition-all">
+                        取消
+                    </button>
+                    <button type="button" id="single-action-confirm-btn" onclick="executeSingleAction()" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-all">
+                        確認執行
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂動態 Toast 通知元件容器 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== JavaScript 核心邏輯 ==================== -->
+    <script>
+        // 在 http/https 環境優先連線 Cloudflare Pages Functions API；若為本地 file:// 或 API 未啟動則自動降級為本地預覽模式
+        let IS_CLOUD_API = (location.protocol === 'http:' || location.protocol === 'https:');
+
+        const DEVICES = [
+            { id: 'large-format', name: '大圖輸出機', icon: 'fa-print', color: 'indigo' },
+            { id: 'packaging-cut', name: '包裝切割機', icon: 'fa-cut', color: 'sky' },
+            { id: 'uv-printer', name: '平台 UV 機', icon: 'fa-layer-group', color: 'violet' },
+            { id: 'digital-screen', name: '數位製版機', icon: 'fa-stamp', color: 'fuchsia' },
+            { id: 'laser-cut', name: '雷射切割機', icon: 'fa-bolt', color: 'amber' }
+        ];
+
+        const TIME_SLOTS = [
+            { label: '08:00 - 09:00', value: 0 },
+            { label: '09:00 - 10:00', value: 1 },
+            { label: '10:00 - 11:00', value: 2 },
+            { label: '11:00 - 12:00', value: 3 },
+            { label: '12:00 - 13:00', value: 4 },
+            { label: '13:00 - 14:00', value: 5 },
+            { label: '14:00 - 15:00', value: 6 },
+            { label: '15:00 - 16:00', value: 7 },
+            { label: '16:00 - 17:00', value: 8 }
+        ];
+
+        let AppState = {
+            currentDevice: 'large-format',
+            selectedDate: '',
+            currentYear: new Date().getFullYear(),
+            currentMonth: new Date().getMonth(),
+            currentTab: 'student',
+            studentSubtab: 'announce',
+            adminFilter: 'all',
+            adminSubtab: 'review',
+            approvingBookingId: null,
+            pendingSingleAction: null,
+            bookings: [],
+            slotSettings: {},
+            tempSlotSettings: null
+        };
+
+        // 防止 XSS 攻擊的 HTML 字元跳脫函式
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getAdminToken() {
+            return sessionStorage.getItem('vcd_admin_token') || '';
+        }
+
+        function isAdminLoggedIn() {
+            return Boolean(getAdminToken());
+        }
+
+        function updateDbStatusBadge(online) {
+            const badge = document.getElementById('db-status-badge');
+            if (!badge) return;
+            if (online) {
+                badge.className = "text-[9px] sm:text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span> 已連線雲端資料庫`;
+            } else {
+                badge.className = "text-[9px] sm:text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 bg-amber-400 rounded-full"></span> 本地預覽模式`;
+            }
+        }
+
+        // 統一封裝 API 請求（自動附帶管理員 Token 與處理 401 逾時）
+        async function apiRequest(endpoint, options = {}) {
+            const headers = { ...(options.headers || {}) };
+            if (options.body && !headers['Content-Type']) {
+                headers['Content-Type'] = 'application/json';
+            }
+            const token = getAdminToken();
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            const res = await fetch(endpoint, { ...options, headers });
+            const contentType = res.headers.get('Content-Type') || '';
+            const data = contentType.includes('application/json') ? await res.json() : null;
+
+            if (!res.ok) {
+                if (res.status === 401 && endpoint !== '/api/auth/login') {
+                    sessionStorage.removeItem('vcd_admin_token');
+                    showToast('管理員登入已逾時，請重新驗證密碼。', 'warning');
+                    if (AppState.currentTab === 'admin') {
+                        switchTab('student');
+                        showAuthGate();
+                    }
+                }
+                throw new Error(data?.error || `請求失敗 (${res.status})`);
+            }
+            return data;
+        }
+
+        // 格式化合併連續的時段索引為單一時間範圍區間
+        function getMergedTimeLabel(slotIndexes) {
+            if (!slotIndexes || slotIndexes.length === 0) return '';
+            const sorted = [...slotIndexes].sort((a, b) => a - b);
+            const groups = [];
+            let currentGroup = [sorted[0]];
+
+            for (let i = 1; i < sorted.length; i++) {
+                if (sorted[i] === sorted[i - 1] + 1) {
+                    currentGroup.push(sorted[i]);
+                } else {
+                    groups.push(currentGroup);
+                    currentGroup = [sorted[i]];
+                }
+            }
+            groups.push(currentGroup);
+
+            return groups.map(g => {
+                const startVal = g[0];
+                const endVal = g[g.length - 1];
+                const startSlot = TIME_SLOTS.find(ts => ts.value === startVal);
+                const endSlot = TIME_SLOTS.find(ts => ts.value === endVal);
+                if (!startSlot || !endSlot) return '';
+                const startLabel = startSlot.label.split(' - ')[0];
+                const endLabel = endSlot.label.split(' - ')[1];
+                return `${startLabel} - ${endLabel}`;
+            }).filter(Boolean).join(', ');
+        }
+
+        // 初始化本地離線模擬資料
+        function initMockData() {
+            DEVICES.forEach(dev => {
+                AppState.slotSettings[dev.id] = {};
+                for (let day = 1; day <= 5; day++) {
+                    AppState.slotSettings[dev.id][day] = {};
+                    TIME_SLOTS.forEach(slot => {
+                        if ((dev.id === 'uv-printer' || dev.id === 'packaging-cut') && slot.value === 4) {
+                            AppState.slotSettings[dev.id][day][slot.value] = false;
+                        } else {
+                            AppState.slotSettings[dev.id][day][slot.value] = true;
+                        }
+                    });
+                }
+            });
+
+            const todayObj = new Date();
+            const t1 = new Date(todayObj); t1.setDate(todayObj.getDate() + 1);
+            const t2 = new Date(todayObj); t2.setDate(todayObj.getDate() + 2);
+            const dateT1 = formatDateYMD(t1);
+            const dateT2 = formatDateYMD(t2);
+
+            AppState.bookings = [
+                {
+                    id: 'b-mock-1',
+                    deviceId: 'packaging-cut',
+                    date: dateT1,
+                    slotIndexes: [5, 6],
+                    studentClass: '視傳三',
+                    studentName: '廖珮岑',
+                    studentPhone: '0912345678',
+                    status: 'pending',
+                    operatorTA: ''
+                },
+                {
+                    id: 'b-mock-3',
+                    deviceId: 'large-format',
+                    date: dateT1,
+                    slotIndexes: [2],
+                    studentClass: '視傳三甲',
+                    studentName: '陳美美',
+                    studentPhone: '0928888777',
+                    status: 'approved',
+                    operatorTA: '林小華'
+                },
+                {
+                    id: 'b-mock-4',
+                    deviceId: 'large-format',
+                    date: dateT2,
+                    slotIndexes: [5],
+                    studentClass: '視傳四乙',
+                    studentName: '王大同',
+                    studentPhone: '0933444555',
+                    status: 'pending',
+                    operatorTA: ''
+                }
+            ];
+
+            if (localStorage.getItem('vcd_bookings_v5')) {
+                AppState.bookings = JSON.parse(localStorage.getItem('vcd_bookings_v5'));
+            }
+            if (localStorage.getItem('vcd_slot_settings_v5')) {
+                AppState.slotSettings = JSON.parse(localStorage.getItem('vcd_slot_settings_v5'));
+            }
+
+            AppState.tempSlotSettings = JSON.parse(JSON.stringify(AppState.slotSettings));
+        }
+
+        function saveToLocalStorage() {
+            if (!IS_CLOUD_API) {
+                localStorage.setItem('vcd_bookings_v5', JSON.stringify(AppState.bookings));
+                localStorage.setItem('vcd_slot_settings_v5', JSON.stringify(AppState.slotSettings));
+            }
+        }
+
+        // 從 Cloudflare D1 同步資料（若本地無 API 服務則自動切換至離線預覽）
+        async function syncWithCloud() {
+            if (IS_CLOUD_API) {
+                try {
+                    const data = await apiRequest('/api/data', { method: 'GET' });
+                    AppState.bookings = data.bookings || [];
+                    AppState.slotSettings = data.slotSettings || {};
+                    AppState.tempSlotSettings = JSON.parse(JSON.stringify(AppState.slotSettings));
+                    updateDbStatusBadge(true);
+
+                    initFormDeviceSelect();
+                    renderCalendar();
+                    updateFormFields();
+                    renderAdminBookings();
+                    renderSlotMatrix();
+                    renderAnnounceDeviceSlots();
+                } catch (err) {
+                    // 若為本地靜態伺服器未掛載 Functions，自動平滑降級為離線預覽模式
+                    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+                        IS_CLOUD_API = false;
+                        updateDbStatusBadge(false);
+                        initMockData();
+                        initFormDeviceSelect();
+                        renderCalendar();
+                        updateFormFields();
+                        renderAdminBookings();
+                        renderSlotMatrix();
+                        renderAnnounceDeviceSlots();
+                    } else {
+                        showToast('雲端同步失敗：' + err.message, 'error');
+                    }
+                }
+            } else {
+                updateDbStatusBadge(false);
+                initMockData();
+                initFormDeviceSelect();
+                renderCalendar();
+                updateFormFields();
+                renderAnnounceDeviceSlots();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initMockData();
+
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(today.getDate() + 1);
+
+            AppState.selectedDate = formatDateYMD(tomorrow);
+            AppState.currentYear = tomorrow.getFullYear();
+            AppState.currentMonth = tomorrow.getMonth();
+
+            const dateInput = document.getElementById('form-date-input');
+            if (dateInput) {
+                dateInput.min = formatDateYMD(tomorrow);
+                dateInput.value = AppState.selectedDate;
+            }
+
+            renderCalendar();
+            initFormDeviceSelect();
+            updateFormFields();
+            renderSlotSettingsUI();
+            renderAnnounceDeviceSlots();
+
+            syncWithCloud();
+        });
+
+
+        // ==================== 頁面與 Tabs 切換控制 ====================
+
+        function switchTab(tab) {
+            if (tab === 'admin' && !isAdminLoggedIn()) {
+                showAuthGate();
+                return;
+            }
+
+            AppState.currentTab = tab;
+
+            const studentBtn = document.getElementById('tab-student-btn');
+            const adminBtn = document.getElementById('tab-admin-btn');
+            const studentSec = document.getElementById('section-student');
+            const adminSec = document.getElementById('section-admin');
+
+            if (tab === 'student') {
+                studentBtn.className = "px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-300 flex items-center gap-1 bg-white text-vcd-900 shadow";
+                adminBtn.className = "px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-300 text-white/90 hover:text-white flex items-center gap-1";
+                studentSec.classList.remove('hidden');
+                adminSec.classList.add('hidden');
+
+                switchStudentSubtab(AppState.studentSubtab);
+            } else {
+                adminBtn.className = "px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-300 flex items-center gap-1 bg-white text-vcd-900 shadow";
+                studentBtn.className = "px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-300 text-white/90 hover:text-white flex items-center gap-1";
+                adminSec.classList.remove('hidden');
+                studentSec.classList.add('hidden');
+
+                renderAdminBookings();
+                renderSlotSettingsUI();
+            }
+            syncWithCloud();
+        }
+
+        function switchStudentSubtab(subtab) {
+            AppState.studentSubtab = subtab;
+            const announceBtn = document.getElementById('student-subtab-announce');
+            const rulesBtn = document.getElementById('student-subtab-rules');
+            const bookingBtn = document.getElementById('student-subtab-booking');
+
+            const announceView = document.getElementById('student-announce-view');
+            const rulesView = document.getElementById('student-rules-view');
+            const bookingView = document.getElementById('student-booking-view');
+
+            const inactiveClass = "px-4 py-3 border-b-2 border-transparent font-medium text-xs sm:text-sm text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1.5 shrink-0";
+            const activeClass = "px-4 py-3 border-b-2 border-vcd-500 font-bold text-xs sm:text-sm text-vcd-700 transition-all flex items-center gap-1.5 shrink-0";
+
+            announceBtn.className = inactiveClass;
+            rulesBtn.className = inactiveClass;
+            bookingBtn.className = inactiveClass;
+
+            announceView.classList.add('hidden');
+            rulesView.classList.add('hidden');
+            bookingView.classList.add('hidden');
+
+            if (subtab === 'announce') {
+                announceBtn.className = activeClass;
+                announceView.classList.remove('hidden');
+                renderAnnounceDeviceSlots();
+            } else if (subtab === 'rules') {
+                rulesBtn.className = activeClass;
+                rulesView.classList.remove('hidden');
+            } else {
+                bookingBtn.className = activeClass;
+                bookingView.classList.remove('hidden');
+                renderCalendar();
+                updateFormFields();
+            }
+        }
+
+        function switchAdminSubtab(subtab) {
+            AppState.adminSubtab = subtab;
+            const reviewBtn = document.getElementById('admin-subtab-review');
+            const slotsBtn = document.getElementById('admin-subtab-slots');
+            const reviewModule = document.getElementById('admin-module-review');
+            const slotsModule = document.getElementById('admin-module-slots');
+
+            if (subtab === 'review') {
+                reviewBtn.className = "px-5 py-3 border-b-2 border-vcd-500 font-bold text-xs sm:text-sm text-vcd-700 transition-all flex items-center gap-2 shrink-0";
+                slotsBtn.className = "px-5 py-3 border-b-2 border-transparent font-medium text-xs sm:text-sm text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2 shrink-0";
+                reviewModule.classList.remove('hidden');
+                slotsModule.classList.add('hidden');
+                renderAdminBookings();
+            } else {
+                slotsBtn.className = "px-5 py-3 border-b-2 border-vcd-500 font-bold text-xs sm:text-sm text-vcd-700 transition-all flex items-center gap-2 shrink-0";
+                reviewBtn.className = "px-5 py-3 border-b-2 border-transparent font-medium text-xs sm:text-sm text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2 shrink-0";
+                slotsModule.classList.remove('hidden');
+                reviewModule.classList.add('hidden');
+
+                AppState.tempSlotSettings = JSON.parse(JSON.stringify(AppState.slotSettings));
+                renderSlotMatrix();
+            }
+        }
+
+
+        // ==================== 密碼認證 ====================
+
+        function showAuthGate() {
+            document.getElementById('dialog-auth-gate').classList.remove('hidden');
+            document.getElementById('admin-pwd').value = '';
+            document.getElementById('auth-error-msg').classList.add('hidden');
+            document.getElementById('admin-pwd').focus();
+        }
+
+        function cancelAdminEntry() {
+            document.getElementById('dialog-auth-gate').classList.add('hidden');
+            switchTab('student');
+        }
+
+        async function handleAuthSubmit(e) {
+            e.preventDefault();
+            const pwd = document.getElementById('admin-pwd').value.trim();
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const errEl = document.getElementById('auth-error-msg');
+            errEl.classList.add('hidden');
+
+            if (IS_CLOUD_API) {
+                submitBtn.disabled = true;
+                submitBtn.innerText = '驗證中...';
+                try {
+                    const data = await apiRequest('/api/auth/login', {
+                        method: 'POST',
+                        body: JSON.stringify({ password: pwd })
+                    });
+                    if (data && data.ok && data.token) {
+                        sessionStorage.setItem('vcd_admin_token', data.token);
+                        document.getElementById('dialog-auth-gate').classList.add('hidden');
+                        showToast('登入成功！TA 審查後台已啟用。', 'success');
+                        switchTab('admin');
+                    } else {
+                        errEl.classList.remove('hidden');
+                    }
+                } catch {
+                    errEl.classList.remove('hidden');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = '驗證登入';
+                }
+            } else {
+                // 本地預覽環境使用雜湊比對
+                const hash = Array.from(pwd).reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 0);
+                if (hash === 81486820) {
+                    sessionStorage.setItem('vcd_admin_token', 'local-preview-token');
+                    document.getElementById('dialog-auth-gate').classList.add('hidden');
+                    showToast('登入成功！TA 審查後台已啟用（本地預覽）。', 'success');
+                    switchTab('admin');
+                } else {
+                    errEl.classList.remove('hidden');
+                }
+            }
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem('vcd_admin_token');
+            showToast('後台已安全鎖定，已切換回預約端。', 'info');
+            switchTab('student');
+        }
+
+
+        // ==================== 前台：同學端與日曆整合邏輯 ====================
+
+        function syncDeviceSelect(id) {
+            AppState.currentDevice = id;
+            renderCalendar();
+            updateFormFields();
+        }
+
+        function isDeviceDisabled(deviceId) {
+            return AppState.slotSettings[deviceId]?.[0]?.[0] === false;
+        }
+
+        function initFormDeviceSelect() {
+            const select = document.getElementById('form-device-select');
+            if (!select) return;
+            select.innerHTML = '';
+            DEVICES.forEach(dev => {
+                const opt = document.createElement('option');
+                opt.value = dev.id;
+                opt.innerText = isDeviceDisabled(dev.id) ? `${dev.name}（停用中）` : dev.name;
+                select.appendChild(opt);
+            });
+            select.value = AppState.currentDevice;
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const monthNames = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+            const monthEl = document.getElementById('calendar-month-year');
+            if (monthEl) monthEl.innerText = `${AppState.currentYear} 年 ${monthNames[AppState.currentMonth]}`;
+
+            const firstDayIndex = new Date(AppState.currentYear, AppState.currentMonth, 1).getDay();
+            const totalDays = new Date(AppState.currentYear, AppState.currentMonth + 1, 0).getDate();
+            const prevTotalDays = new Date(AppState.currentYear, AppState.currentMonth, 0).getDate();
+
+            const todayObj = new Date();
+            todayObj.setHours(0, 0, 0, 0);
+
+            for (let i = firstDayIndex - 1; i >= 0; i--) {
+                const dayNum = prevTotalDays - i;
+                const prevMonth = AppState.currentMonth === 0 ? 11 : AppState.currentMonth - 1;
+                const prevYear = AppState.currentMonth === 0 ? AppState.currentYear - 1 : AppState.currentYear;
+                const cellYMD = `${prevYear}-${padZero(prevMonth + 1)}-${padZero(dayNum)}`;
+                grid.appendChild(createCalendarCell(dayNum, cellYMD, false, todayObj));
+            }
+
+            for (let d = 1; d <= totalDays; d++) {
+                const cellYMD = `${AppState.currentYear}-${padZero(AppState.currentMonth + 1)}-${padZero(d)}`;
+                grid.appendChild(createCalendarCell(d, cellYMD, true, todayObj));
+            }
+
+            const gridCount = grid.children.length;
+            const remaining = 42 - gridCount;
+            for (let n = 1; n <= remaining; n++) {
+                const nextMonth = AppState.currentMonth === 11 ? 0 : AppState.currentMonth + 1;
+                const nextYear = AppState.currentMonth === 11 ? AppState.currentYear + 1 : AppState.currentYear;
+                const cellYMD = `${nextYear}-${padZero(nextMonth + 1)}-${padZero(n)}`;
+                grid.appendChild(createCalendarCell(n, cellYMD, false, todayObj));
+            }
+        }
+
+        function createCalendarCell(dayNum, dateStr, isCurrentMonth, todayObj) {
+            const cellDate = new Date(dateStr + 'T00:00:00');
+            const dayOfWeek = cellDate.getDay();
+            const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+            const isTodayOrPast = cellDate <= todayObj;
+            const isSelected = AppState.selectedDate === dateStr;
+            const isActualToday = dateStr === formatDateYMD(new Date());
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => selectCalendarDate(dateStr);
+
+            let btnClasses = "min-h-[50px] sm:min-h-[70px] aspect-square rounded-xl sm:rounded-2xl flex flex-col justify-between p-1 sm:p-2.5 transition-all relative border ";
+
+            if (isActualToday) {
+                btnClasses += "bg-slate-900 border-slate-900 text-white shadow-md ";
+            } else if (!isCurrentMonth) {
+                btnClasses += "bg-slate-50/50 border-transparent text-slate-300 ";
+            } else {
+                if (isTodayOrPast) {
+                    btnClasses += "bg-slate-50 border-slate-100 text-slate-400 hover:bg-slate-100/80 ";
+                } else if (isWeekend) {
+                    btnClasses += "bg-rose-50/30 border-rose-100/20 text-rose-400 hover:bg-rose-50/70 ";
+                } else {
+                    btnClasses += "bg-white border-slate-100 text-slate-700 hover:border-vcd-300 hover:bg-slate-50/50 ";
+                }
+            }
+
+            if (isSelected && !isActualToday) {
+                btnClasses = btnClasses.replace("bg-white", "bg-vcd-50").replace("border-slate-100", "border-vcd-500 ring-2 ring-vcd-500/20");
+            }
+
+            btn.className = btnClasses;
+
+            const dayBookings = AppState.bookings.filter(b => b.date === dateStr && b.status !== 'rejected');
+            const approvedCount = dayBookings.filter(b => b.status === 'approved').length;
+            const pendingCount = dayBookings.filter(b => b.status === 'pending').length;
+
+            let badgesHTML = '';
+            if (approvedCount > 0) {
+                badgesHTML += `
+                    <div class="w-full text-center py-0.5 rounded bg-emerald-500 text-white font-black text-[8px] sm:text-[9px] scale-95 shadow-sm">
+                        <span class="inline sm:hidden">✔ ${approvedCount}</span>
+                        <span class="hidden sm:inline">已通過: ${approvedCount}</span>
+                    </div>
+                `;
+            }
+            if (pendingCount > 0) {
+                badgesHTML += `
+                    <div class="w-full text-center py-0.5 rounded bg-amber-500 text-white font-black text-[8px] sm:text-[9px] scale-95 shadow-sm">
+                        <span class="inline sm:hidden">⌛ ${pendingCount}</span>
+                        <span class="hidden sm:inline">審核中: ${pendingCount}</span>
+                    </div>
+                `;
+            }
+
+            const todayBadge = isActualToday
+                ? `<span class="text-[8px] sm:text-[9px] bg-vcd-500 text-white px-1 sm:px-1.5 py-0.5 rounded-md font-extrabold shadow-sm">今日</span>`
+                : '';
+
+            btn.innerHTML = `
+                <div class="flex justify-between w-full items-start">
+                    <span class="font-bold text-xs sm:text-sm ${isActualToday ? 'text-white' : 'text-slate-700'}">${dayNum}</span>
+                    ${todayBadge}
+                </div>
+                <div class="w-full space-y-0.5 sm:space-y-1 mt-auto">
+                    ${badgesHTML}
+                </div>
+            `;
+
+            return btn;
+        }
+
+        function selectCalendarDate(dateStr) {
+            AppState.selectedDate = dateStr;
+            renderCalendar();
+            updateFormFields();
+        }
+
+        function handleDateInputChange(dateStr) {
+            if (!dateStr) return;
+            AppState.selectedDate = dateStr;
+            const parts = dateStr.split('-');
+            AppState.currentYear = parseInt(parts[0], 10);
+            AppState.currentMonth = parseInt(parts[1], 10) - 1;
+
+            renderCalendar();
+            updateFormFields();
+        }
+
+        function changeMonth(dir) {
+            AppState.currentMonth += dir;
+            if (AppState.currentMonth > 11) {
+                AppState.currentMonth = 0;
+                AppState.currentYear += 1;
+            } else if (AppState.currentMonth < 0) {
+                AppState.currentMonth = 11;
+                AppState.currentYear -= 1;
+            }
+            renderCalendar();
+        }
+
+        // ==================== 右側表單：時段載入與連動 ====================
+
+        function updateFormFields() {
+            const dateInput = document.getElementById('form-date-input');
+            if (dateInput) {
+                dateInput.value = AppState.selectedDate;
+            }
+            renderFormSlots();
+            renderSelectedDayDetails();
+        }
+
+        function renderFormSlots() {
+            const container = document.getElementById('form-slots-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (isDeviceDisabled(AppState.currentDevice)) {
+                container.innerHTML = `
+                    <div class="p-6 text-center bg-rose-50/70 border border-rose-100 rounded-xl space-y-2">
+                        <div class="w-10 h-10 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mx-auto">
+                            <i class="fa-solid fa-wrench text-base"></i>
+                        </div>
+                        <p class="text-xs font-black text-rose-700">此設備目前停用中</p>
+                        <p class="text-[11px] text-rose-500/80">設備維護或暫停開放，暫不接受預約申請</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const dateStr = AppState.selectedDate;
+            const targetDate = new Date(dateStr + 'T00:00:00');
+            const dayOfWeek = targetDate.getDay();
+            const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+            const todayObj = new Date();
+            todayObj.setHours(0, 0, 0, 0);
+            const isTodayOrPast = targetDate <= todayObj;
+
+            const dayBookings = AppState.bookings.filter(b => b.deviceId === AppState.currentDevice && b.date === dateStr && b.status !== 'rejected');
+
+            TIME_SLOTS.forEach(slot => {
+                let isSlotOpenByAdmin = true;
+                if (isWeekend) {
+                    isSlotOpenByAdmin = false;
+                } else if (AppState.slotSettings[AppState.currentDevice]?.[dayOfWeek]) {
+                    isSlotOpenByAdmin = AppState.slotSettings[AppState.currentDevice][dayOfWeek][slot.value] !== false;
+                }
+
+                const booking = dayBookings.find(b => b.slotIndexes && b.slotIndexes.includes(slot.value));
+                const item = document.createElement('div');
+
+                if (!isSlotOpenByAdmin) {
+                    item.className = "flex items-center gap-2.5 p-2 bg-slate-100 rounded-lg border border-slate-200 opacity-60";
+                    item.innerHTML = `
+                        <input type="checkbox" disabled class="w-3.5 h-3.5 border-slate-300 text-slate-400 rounded">
+                        <div class="flex-1 flex justify-between items-center text-[11px]">
+                            <span class="font-mono font-bold text-slate-400">${slot.label}</span>
+                            <span class="font-bold text-slate-400 bg-slate-200 px-1.5 py-0.5 rounded">不開放</span>
+                        </div>
+                    `;
+                } else if (booking) {
+                    if (booking.status === 'approved') {
+                        item.className = "flex items-center gap-2.5 p-2 bg-emerald-50/70 rounded-lg border border-emerald-100 text-emerald-900";
+                        item.innerHTML = `
+                            <input type="checkbox" disabled class="w-3.5 h-3.5 border-emerald-200 text-emerald-400 rounded opacity-40">
+                            <div class="flex-1 text-[11px]">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-mono font-bold text-emerald-800">${slot.label}</span>
+                                    <span class="font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">已過件</span>
+                                </div>
+                                <div class="text-[10px] text-slate-500 mt-1 flex justify-between items-center">
+                                    <span>${escapeHtml(booking.studentClass)} - ${escapeHtml(booking.studentName)}</span>
+                                    <span>操作 TA：${escapeHtml(booking.operatorTA || '未指派')}</span>
+                                </div>
+                            </div>
+                        `;
+                    } else if (booking.status === 'pending') {
+                        item.className = "flex items-center gap-2.5 p-2 bg-amber-50/70 rounded-lg border border-amber-100 text-amber-900";
+                        item.innerHTML = `
+                            <input type="checkbox" disabled class="w-3.5 h-3.5 border-amber-200 text-amber-400 rounded opacity-40">
+                            <div class="flex-1 text-[11px]">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-mono font-bold text-amber-800">${slot.label}</span>
+                                    <span class="font-black text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded">審核中</span>
+                                </div>
+                                <div class="text-[10px] text-slate-500 mt-1">
+                                    佔用同學：${escapeHtml(booking.studentClass)} - ${escapeHtml(booking.studentName)}
+                                </div>
+                            </div>
+                        `;
+                    }
+                } else {
+                    renderFreeSlotItem(item, slot, isTodayOrPast);
+                }
+
+                container.appendChild(item);
+            });
+        }
+
+        function renderFreeSlotItem(element, slot, isTodayOrPast) {
+            if (isTodayOrPast) {
+                element.className = "flex items-center gap-2.5 p-2 bg-slate-100 rounded-lg border border-slate-200 opacity-60";
+                element.innerHTML = `
+                    <input type="checkbox" disabled class="w-3.5 h-3.5 border-slate-300 text-slate-400 rounded">
+                    <div class="flex-1 flex justify-between items-center text-[11px]">
+                        <span class="font-mono font-bold text-slate-400">${slot.label}</span>
+                        <span class="font-semibold text-slate-400">已結束</span>
+                    </div>
+                `;
+            } else {
+                element.className = "flex items-center gap-2.5 p-2 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 hover:border-vcd-400 transition-all cursor-pointer";
+                element.innerHTML = `
+                    <input type="checkbox" name="selected_slots" value="${slot.value}" class="w-3.5 h-3.5 text-vcd-500 border-slate-300 rounded focus:ring-vcd-500 cursor-pointer">
+                    <div class="flex-grow flex justify-between items-center text-[11px]">
+                        <span class="font-mono font-bold text-slate-700">${slot.label}</span>
+                        <span class="font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">空閒</span>
+                    </div>
+                `;
+                element.onclick = (e) => {
+                    if (e.target.tagName !== 'INPUT') {
+                        const cb = element.querySelector('input[type="checkbox"]');
+                        cb.checked = !cb.checked;
+                    }
+                };
+            }
+        }
+
+        // ==================== 左下角：「當日設備預約詳情」 ====================
+
+        function renderSelectedDayDetails() {
+            const panel = document.getElementById('day-details-panel');
+            if (!panel) return;
+            panel.innerHTML = '';
+
+            const dateStr = AppState.selectedDate;
+            const targetDate = new Date(dateStr + 'T00:00:00');
+            const dateParts = dateStr.split('-');
+            const year = dateParts[0];
+            const month = parseInt(dateParts[1], 10);
+            const day = parseInt(dateParts[2], 10);
+            const daysNames = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+            const weekDayName = daysNames[targetDate.getDay()];
+
+            const headerTitle = `${year}年${month}月${day}日 (${weekDayName}) 設備預約詳情`;
+            const dayBookings = AppState.bookings.filter(b => b.date === dateStr && b.status !== 'rejected');
+
+            if (dayBookings.length === 0) {
+                panel.innerHTML = `
+                    <h3 class="text-sm font-black text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-regular fa-clock text-slate-500"></i>
+                        <span>${headerTitle}</span>
+                    </h3>
+                    <div class="border border-dashed border-slate-200 rounded-2xl p-8 flex flex-col items-center justify-center text-center bg-slate-50/50">
+                        <span class="px-3 py-1 bg-emerald-50 text-emerald-600 font-bold text-xs rounded-full mb-2">空閒</span>
+                        <p class="text-xs text-slate-400">該日目前尚無預約</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let bookingsHTML = '';
+            dayBookings.forEach(b => {
+                const devObj = DEVICES.find(d => d.id === b.deviceId) || { name: b.deviceId, icon: 'fa-cube' };
+                const timeStrings = getMergedTimeLabel(b.slotIndexes);
+
+                const badgeHTML = b.status === 'approved'
+                    ? `<div class="text-[11px] font-black text-emerald-600 bg-emerald-50 border border-emerald-100 px-3 py-1 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 已核准</div>`
+                    : `<div class="text-[11px] font-black text-amber-600 bg-amber-50 border border-amber-100 px-3 py-1 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> 待審核</div>`;
+
+                bookingsHTML += `
+                    <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50/40 hover:bg-slate-50 transition-all flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="bg-vcd-50 text-vcd-600 p-2.5 rounded-xl border border-vcd-100/50 flex-shrink-0">
+                                <i class="fa-solid ${devObj.icon} text-base"></i>
+                            </div>
+                            <div class="space-y-0.5">
+                                <h4 class="font-black text-slate-800 text-sm">${escapeHtml(devObj.name)}</h4>
+                                <div class="text-xs text-slate-500">
+                                    預約同學：<span class="text-vcd-600 font-bold">${escapeHtml(b.studentClass)} - ${escapeHtml(b.studentName)} 同學</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400">
+                                    預約時段：${escapeHtml(timeStrings)}
+                                </div>
+                                ${b.status === 'approved' && b.operatorTA ? `<div class="text-[11px] text-emerald-700 font-bold">當班負責 TA：${escapeHtml(b.operatorTA)}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="self-end sm:self-center">
+                            ${badgeHTML}
+                        </div>
+                    </div>
+                `;
+            });
+
+            panel.innerHTML = `
+                <h3 class="text-sm font-black text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-regular fa-clock text-slate-500"></i>
+                    <span>${headerTitle}</span>
+                </h3>
+                <div class="space-y-3">
+                    ${bookingsHTML}
+                </div>
+            `;
+        }
+
+
+        // ==================== 送出預約申請 ====================
+
+        async function handleBookingSubmit(e) {
+            e.preventDefault();
+
+            if (isDeviceDisabled(AppState.currentDevice)) {
+                showToast('預約失敗：此設備目前處於停用維護狀態，暫不開放預約。', 'error');
+                return;
+            }
+
+            const targetDate = new Date(AppState.selectedDate + 'T00:00:00');
+            const todayObj = new Date();
+            todayObj.setHours(0, 0, 0, 0);
+
+            if (targetDate <= todayObj) {
+                showToast('預約失敗：最晚必須於前一天完成線上預約申請。', 'error');
+                return;
+            }
+
+            const selectedCheckboxes = document.querySelectorAll('input[name="selected_slots"]:checked');
+            if (selectedCheckboxes.length === 0) {
+                showToast('請至少勾選一個欲預約的時段！', 'warning');
+                return;
+            }
+
+            const studentClass = document.getElementById('student-class').value.trim();
+            const studentName = document.getElementById('student-name').value.trim();
+            const studentPhone = document.getElementById('student-phone').value.trim();
+            const termsAgree = document.getElementById('terms-agree').checked;
+
+            if (!studentClass || !studentName || !studentPhone || !termsAgree) {
+                showToast('請完整填寫所有欄位並同意操作條款。', 'warning');
+                return;
+            }
+
+            const slotIndexes = Array.from(selectedCheckboxes).map(cb => parseInt(cb.value, 10));
+            const newBooking = {
+                deviceId: AppState.currentDevice,
+                date: AppState.selectedDate,
+                slotIndexes,
+                studentClass,
+                studentName,
+                studentPhone
+            };
+
+            const submitBtn = document.getElementById('booking-submit-btn');
+
+            if (IS_CLOUD_API) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-[11px]"></i> <span>傳送中...</span>`;
+                try {
+                    await apiRequest('/api/bookings', {
+                        method: 'POST',
+                        body: JSON.stringify(newBooking)
+                    });
+                    showToast('預約申請已送出！將由當班 TA 與您聯繫確認。', 'success');
+                    document.getElementById('student-class').value = '';
+                    document.getElementById('student-name').value = '';
+                    document.getElementById('student-phone').value = '';
+                    document.getElementById('terms-agree').checked = false;
+                    await syncWithCloud();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                    await syncWithCloud();
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane text-[10px]"></i> <span>送出預約申請</span>`;
+                }
+            } else {
+                AppState.bookings.push({
+                    id: 'b-' + Date.now(),
+                    ...newBooking,
+                    status: 'pending',
+                    operatorTA: ''
+                });
+                saveToLocalStorage();
+                updateFormFields();
+                renderCalendar();
+                document.getElementById('student-class').value = '';
+                document.getElementById('student-name').value = '';
+                document.getElementById('student-phone').value = '';
+                document.getElementById('terms-agree').checked = false;
+                showToast('本地預約已成功（預覽模式）。', 'success');
+            }
+        }
+
+
+        // ==================== 後台：審核狀態變更、TA 修改與匯出 CSV ====================
+
+        function filterAdminBookings(status) {
+            AppState.adminFilter = status;
+            const filters = ['all', 'pending', 'approved', 'rejected'];
+            filters.forEach(f => {
+                const btn = document.getElementById("filter-btn-" + f);
+                if (btn) {
+                    btn.className = (f === status)
+                        ? "px-3 py-1 bg-vcd-600 text-white text-xs font-semibold rounded-lg transition-all whitespace-nowrap"
+                        : "px-3 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-semibold rounded-lg transition-all whitespace-nowrap";
+                }
+            });
+            renderAdminBookings();
+        }
+
+        function renderAdminBookings() {
+            const tbody = document.getElementById('admin-booking-rows');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const pendingCount = AppState.bookings.filter(b => b.status === 'pending').length;
+            const pendingBadge = document.getElementById('pending-badge');
+            if (pendingBadge) pendingBadge.innerText = pendingCount;
+
+            let filtered = [...AppState.bookings];
+            if (AppState.adminFilter !== 'all') {
+                filtered = AppState.bookings.filter(b => b.status === AppState.adminFilter);
+            }
+
+            filtered.sort((a, b) => {
+                if (a.date !== b.date) return b.date.localeCompare(a.date);
+                return (a.slotIndexes[0] ?? 0) - (b.slotIndexes[0] ?? 0);
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-6 py-12 text-center text-slate-400">
+                            <i class="fa-solid fa-inbox text-2xl mb-2 text-slate-300 block"></i>
+                            無此狀態的預約申請件
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filtered.forEach(b => {
+                const devObj = DEVICES.find(d => d.id === b.deviceId) || { name: b.deviceId, icon: 'fa-cube' };
+                const timeLabel = getMergedTimeLabel(b.slotIndexes);
+                const safeId = escapeHtml(b.id);
+
+                let statusBadge = '';
+                if (b.status === 'approved') {
+                    statusBadge = `<span class="px-2 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-md flex items-center gap-1 w-fit"><i class="fa-solid fa-circle-check"></i> 已通過</span>`;
+                } else if (b.status === 'pending') {
+                    statusBadge = `<span class="px-2 py-0.5 text-xs font-bold bg-amber-100 text-amber-800 rounded-md flex items-center gap-1 w-fit animate-pulse"><i class="fa-solid fa-clock"></i> 待審核</span>`;
+                } else {
+                    statusBadge = `<span class="px-2 py-0.5 text-xs font-bold bg-rose-100 text-rose-800 rounded-md flex items-center gap-1 w-fit"><i class="fa-solid fa-circle-xmark"></i> 已駁回</span>`;
+                }
+
+                const deleteBtnHTML = `
+                    <button type="button" onclick="triggerDeleteSingleBooking('${safeId}')" title="刪除此筆紀錄" class="px-2 py-1.5 bg-slate-100 border border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-slate-500 rounded-lg text-xs font-bold transition-all flex items-center justify-center">
+                        <i class="fa-solid fa-trash-can text-[10px]"></i>
+                    </button>
+                `;
+
+                let actionsHTML = '';
+                if (b.status === 'pending') {
+                    actionsHTML = `
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="triggerApproval('${safeId}')" class="px-2.5 py-1.5 bg-vcd-500 hover:bg-vcd-600 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1">
+                                <i class="fa-solid fa-check text-[10px]"></i> 核准
+                            </button>
+                            <button type="button" onclick="rejectBooking('${safeId}')" class="px-2.5 py-1.5 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
+                                <i class="fa-solid fa-xmark text-[10px]"></i> 駁回
+                            </button>
+                            ${deleteBtnHTML}
+                        </div>
+                    `;
+                } else if (b.status === 'approved') {
+                    actionsHTML = `
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="triggerApproval('${safeId}')" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1">
+                                <i class="fa-solid fa-user-pen text-[10px]"></i> 修改 TA
+                            </button>
+                            <button type="button" onclick="rejectBooking('${safeId}')" class="px-2.5 py-1.5 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition-all flex items-center gap-1">
+                                <i class="fa-solid fa-xmark text-[10px]"></i> 改為駁回
+                            </button>
+                            ${deleteBtnHTML}
+                        </div>
+                    `;
+                } else {
+                    actionsHTML = `
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="triggerApproval('${safeId}')" class="px-2.5 py-1.5 bg-vcd-500 hover:bg-vcd-600 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1">
+                                <i class="fa-solid fa-check text-[10px]"></i> 重新核准
+                            </button>
+                            ${deleteBtnHTML}
+                        </div>
+                    `;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 transition-colors";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-bold text-slate-800">
+                        <span class="flex items-center gap-2 text-xs sm:text-sm">
+                            <span class="bg-vcd-50 text-vcd-600 p-1.5 rounded-lg"><i class="fa-solid ${devObj.icon}"></i></span>
+                            ${escapeHtml(devObj.name)}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="text-xs sm:text-sm font-semibold text-slate-700">${escapeHtml(b.date)}</div>
+                        <div class="text-[10px] sm:text-xs text-slate-400 font-mono mt-0.5">${escapeHtml(timeLabel)}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="text-xs sm:text-sm font-bold text-slate-800">${escapeHtml(b.studentName)}</div>
+                        <div class="text-[10px] sm:text-xs text-slate-400">${escapeHtml(b.studentClass)}</div>
+                        <div class="text-[10px] sm:text-xs text-slate-400 mt-0.5"><i class="fa-solid fa-phone text-[9px]"></i> ${escapeHtml(b.studentPhone || '—')}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        ${statusBadge}
+                        ${b.status === 'approved' ? `<div class="text-[10px] text-vcd-700 font-bold mt-1">值班 TA：${escapeHtml(b.operatorTA)}</div>` : ''}
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        ${actionsHTML}
+                    </td>
+                `;
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function exportBookingsCSV() {
+            const todayStr = formatDateYMD(new Date());
+            if (IS_CLOUD_API) {
+                try {
+                    showToast('正在產生完整歷史 CSV 報表...', 'info');
+                    const res = await fetch('/api/admin/export', {
+                        headers: { Authorization: `Bearer ${getAdminToken()}` }
+                    });
+                    if (!res.ok) throw new Error('匯出失敗，請確認管理員登入狀態');
+                    const blob = await res.blob();
+                    triggerBlobDownload(blob, `vcd-bookings-${todayStr}.csv`);
+                    showToast('CSV 報表已開始下載！', 'success');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            } else {
+                const statusMap = { pending: '待審核', approved: '已通過', rejected: '已駁回' };
+                const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                const header = ['預約編號', '預約日期', '設備名稱', '預約時段', '班級', '姓名', '聯絡電話', '審核狀態', '負責TA'];
+                const rows = AppState.bookings.map(b => {
+                    const devObj = DEVICES.find(d => d.id === b.deviceId);
+                    return [
+                        b.id,
+                        b.date,
+                        devObj ? devObj.name : b.deviceId,
+                        getMergedTimeLabel(b.slotIndexes),
+                        b.studentClass,
+                        b.studentName,
+                        `="${b.studentPhone}"`,
+                        statusMap[b.status] || b.status,
+                        b.operatorTA || ''
+                    ].map(csvEsc).join(',');
+                });
+                const blob = new Blob(['\uFEFF' + [header.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                triggerBlobDownload(blob, `vcd-bookings-${todayStr}.csv`);
+                showToast('已匯出本地預約紀錄 CSV！', 'success');
+            }
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function triggerApproval(bookingId) {
+            AppState.approvingBookingId = bookingId;
+            const b = AppState.bookings.find(x => x.id === bookingId);
+            document.getElementById('operator-ta').value = b ? b.operatorTA : '';
+            document.getElementById('dialog-assign-ta').classList.remove('hidden');
+            document.getElementById('operator-ta').focus();
+        }
+
+        function closeAssignTADialog() {
+            document.getElementById('dialog-assign-ta').classList.add('hidden');
+            AppState.approvingBookingId = null;
+        }
+
+        async function handleAssignTASubmit(e) {
+            e.preventDefault();
+            const taName = document.getElementById('operator-ta').value.trim();
+            if (!taName) {
+                showToast('請輸入操作 TA 的姓名。', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('assign-ta-submit-btn');
+            if (IS_CLOUD_API) {
+                btn.disabled = true;
+                btn.innerText = '更新中...';
+                try {
+                    await apiRequest(`/api/bookings/${encodeURIComponent(AppState.approvingBookingId)}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ status: 'approved', operatorTA: taName })
+                    });
+                    showToast(`核准成功！此案已由操作 TA【${taName}】負責。`, 'success');
+                    closeAssignTADialog();
+                    await syncWithCloud();
+                } catch (err) {
+                    showToast('雲端更新失敗：' + err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = '確認核准簽收';
+                }
+            } else {
+                const idx = AppState.bookings.findIndex(b => b.id === AppState.approvingBookingId);
+                if (idx !== -1) {
+                    AppState.bookings[idx].status = 'approved';
+                    AppState.bookings[idx].operatorTA = taName;
+                    saveToLocalStorage();
+                    showToast(`核准成功！此案已指派操作 TA【${taName}】接單負責。`, 'success');
+                    closeAssignTADialog();
+                    renderAdminBookings();
+                }
+            }
+        }
+
+        function rejectBooking(bookingId) {
+            const b = AppState.bookings.find(x => x.id === bookingId);
+            if (!b) return;
+
+            AppState.pendingSingleAction = { type: 'reject', bookingId };
+            document.getElementById('single-action-header').className = "bg-amber-600 text-white p-5 text-center relative";
+            document.getElementById('single-action-icon').className = "fa-solid fa-ban text-xl";
+            document.getElementById('single-action-title').innerText = "確定要駁回此筆預約？";
+            document.getElementById('single-action-desc').innerHTML = `即將把 <strong class="text-slate-800">${escapeHtml(b.studentClass)} ${escapeHtml(b.studentName)}</strong> 同學於 <strong class="text-slate-800">${escapeHtml(b.date)}</strong> 的預約改為「已駁回」並釋出該時段。`;
+            document.getElementById('single-action-confirm-btn').className = "flex-1 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-all";
+            document.getElementById('single-action-confirm-btn').innerText = "確認駁回";
+            document.getElementById('dialog-single-action-confirm').classList.remove('hidden');
+        }
+
+        function triggerDeleteSingleBooking(bookingId) {
+            const b = AppState.bookings.find(x => x.id === bookingId);
+            if (!b) return;
+
+            AppState.pendingSingleAction = { type: 'delete', bookingId };
+            document.getElementById('single-action-header').className = "bg-rose-600 text-white p-5 text-center relative";
+            document.getElementById('single-action-icon').className = "fa-solid fa-trash-can text-xl";
+            document.getElementById('single-action-title').innerText = "確定刪除此筆預約紀錄？";
+            document.getElementById('single-action-desc').innerHTML = `此動作將從資料庫中永久移除 <strong class="text-rose-600">${escapeHtml(b.studentClass)} ${escapeHtml(b.studentName)} (${escapeHtml(b.date)})</strong> 的申請紀錄，適合清除測試單或誤填單。`;
+            document.getElementById('single-action-confirm-btn').className = "flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-all";
+            document.getElementById('single-action-confirm-btn').innerText = "永久刪除";
+            document.getElementById('dialog-single-action-confirm').classList.remove('hidden');
+        }
+
+        function closeSingleActionDialog() {
+            document.getElementById('dialog-single-action-confirm').classList.add('hidden');
+            AppState.pendingSingleAction = null;
+        }
+
+        async function executeSingleAction() {
+            if (!AppState.pendingSingleAction) return;
+            const { type, bookingId } = AppState.pendingSingleAction;
+            closeSingleActionDialog();
+
+            if (type === 'reject') {
+                if (IS_CLOUD_API) {
+                    try {
+                        await apiRequest(`/api/bookings/${encodeURIComponent(bookingId)}`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ status: 'rejected', operatorTA: '' })
+                        });
+                        showToast('已成功駁回該預約申請。', 'info');
+                        await syncWithCloud();
+                    } catch (err) {
+                        showToast('雲端駁回失敗：' + err.message, 'error');
+                    }
+                } else {
+                    const idx = AppState.bookings.findIndex(x => x.id === bookingId);
+                    if (idx !== -1) {
+                        AppState.bookings[idx].status = 'rejected';
+                        saveToLocalStorage();
+                        showToast('已將該預約申請改為駁回。', 'info');
+                        renderAdminBookings();
+                        renderCalendar();
+                        updateFormFields();
+                    }
+                }
+            } else if (type === 'delete') {
+                if (IS_CLOUD_API) {
+                    try {
+                        await apiRequest(`/api/bookings/${encodeURIComponent(bookingId)}`, {
+                            method: 'DELETE'
+                        });
+                        showToast('已成功刪除此筆預約紀錄！', 'success');
+                        await syncWithCloud();
+                    } catch (err) {
+                        showToast('雲端刪除失敗：' + err.message, 'error');
+                    }
+                } else {
+                    AppState.bookings = AppState.bookings.filter(x => x.id !== bookingId);
+                    saveToLocalStorage();
+                    showToast('已從本地快取刪除此筆紀錄！', 'success');
+                    renderAdminBookings();
+                    renderCalendar();
+                    updateFormFields();
+                }
+            }
+        }
+
+        // ==================== 批次清除所有預約資料 ====================
+
+        function triggerClearAllBookings() {
+            document.getElementById('dialog-clear-all-confirm').classList.remove('hidden');
+        }
+
+        function closeClearAllDialog() {
+            document.getElementById('dialog-clear-all-confirm').classList.add('hidden');
+        }
+
+        async function confirmClearAllBookings() {
+            if (IS_CLOUD_API) {
+                try {
+                    await apiRequest('/api/bookings', { method: 'DELETE' });
+                    showToast('已成功清空所有預約資料！', 'success');
+                    closeClearAllDialog();
+                    await syncWithCloud();
+                } catch (err) {
+                    showToast('雲端清空失敗：' + err.message, 'error');
+                }
+            } else {
+                AppState.bookings = [];
+                saveToLocalStorage();
+                renderAdminBookings();
+                renderCalendar();
+                updateFormFields();
+                closeClearAllDialog();
+                showToast('本地預約資料已完全清除！', 'success');
+            }
+        }
+
+
+        // ==================== 後台：設備開放時段 ====================
+
+        function renderSlotSettingsUI() {
+            const select = document.getElementById('admin-slot-device-select');
+            if (!select) return;
+            select.innerHTML = '';
+
+            DEVICES.forEach(dev => {
+                const opt = document.createElement('option');
+                opt.value = dev.id;
+                opt.innerText = dev.name;
+                select.appendChild(opt);
+            });
+            select.value = AppState.currentDevice;
+        }
+
+        function handleAdminDeviceChange() {
+            renderSlotMatrix();
+        }
+
+        function renderSlotMatrix() {
+            const select = document.getElementById('admin-slot-device-select');
+            if (!select) return;
+            const deviceId = select.value;
+            const container = document.getElementById('slot-matrix-grid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (!AppState.tempSlotSettings) {
+                AppState.tempSlotSettings = JSON.parse(JSON.stringify(AppState.slotSettings));
+            }
+
+            const disabled = isDeviceDisabled(deviceId);
+            const toggleBtn = document.getElementById('btn-toggle-device-disable');
+            const banner = document.getElementById('admin-device-disabled-banner');
+            if (toggleBtn) {
+                if (disabled) {
+                    toggleBtn.className = "w-full sm:w-auto justify-center px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap";
+                    toggleBtn.innerHTML = `<i class="fa-solid fa-rotate-left text-[10px]"></i> <span>恢復啟用此設備</span>`;
+                } else {
+                    toggleBtn.className = "w-full sm:w-auto justify-center px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap";
+                    toggleBtn.innerHTML = `<i class="fa-solid fa-power-off text-[10px]"></i> <span>一鍵停用此設備</span>`;
+                }
+            }
+            if (banner) {
+                banner.classList.toggle('hidden', !disabled);
+            }
+            container.classList.toggle('opacity-40', disabled);
+            container.classList.toggle('pointer-events-none', disabled);
+            container.classList.toggle('select-none', disabled);
+
+            TIME_SLOTS.forEach(slot => {
+                const row = document.createElement('div');
+                row.className = "grid grid-cols-6 gap-2 items-center text-center";
+                row.innerHTML = `
+                    <div class="bg-vcd-50 text-vcd-900 border border-vcd-100 font-mono font-bold text-xs py-2 rounded-lg">
+                        ${slot.label}
+                    </div>
+                `;
+
+                for (let day = 1; day <= 5; day++) {
+                    const isOpen = AppState.tempSlotSettings[deviceId]?.[day]?.[slot.value] !== false;
+                    const cellBtn = document.createElement('button');
+                    cellBtn.type = 'button';
+                    cellBtn.onclick = () => toggleTempSlotSetting(deviceId, day, slot.value);
+
+                    if (isOpen) {
+                        cellBtn.className = "py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1";
+                        cellBtn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> 開放中`;
+                    } else {
+                        cellBtn.className = "py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-400 text-xs font-medium rounded-lg transition-all flex items-center justify-center gap-1";
+                        cellBtn.innerHTML = `<i class="fa-solid fa-circle-minus text-slate-400"></i> 不開放`;
+                    }
+
+                    row.appendChild(cellBtn);
+                }
+
+                container.appendChild(row);
+            });
+        }
+
+        function toggleTempSlotSetting(deviceId, day, slotIndex) {
+            if (!AppState.tempSlotSettings) {
+                AppState.tempSlotSettings = JSON.parse(JSON.stringify(AppState.slotSettings));
+            }
+            if (!AppState.tempSlotSettings[deviceId]) AppState.tempSlotSettings[deviceId] = {};
+            if (!AppState.tempSlotSettings[deviceId][day]) AppState.tempSlotSettings[deviceId][day] = {};
+
+            const currentVal = AppState.tempSlotSettings[deviceId][day][slotIndex] !== false;
+            AppState.tempSlotSettings[deviceId][day][slotIndex] = !currentVal;
+            renderSlotMatrix();
+        }
+
+        async function toggleDeviceDisable() {
+            const deviceId = document.getElementById('admin-slot-device-select').value;
+            const devObj = DEVICES.find(d => d.id === deviceId);
+            const currentlyDisabled = isDeviceDisabled(deviceId);
+            const nextEnabledState = currentlyDisabled;
+
+            if (!AppState.slotSettings[deviceId]) AppState.slotSettings[deviceId] = {};
+            if (!AppState.slotSettings[deviceId][0]) AppState.slotSettings[deviceId][0] = {};
+            AppState.slotSettings[deviceId][0][0] = nextEnabledState;
+
+            if (!AppState.tempSlotSettings) {
+                AppState.tempSlotSettings = JSON.parse(JSON.stringify(AppState.slotSettings));
+            }
+            if (!AppState.tempSlotSettings[deviceId]) AppState.tempSlotSettings[deviceId] = {};
+            if (!AppState.tempSlotSettings[deviceId][0]) AppState.tempSlotSettings[deviceId][0] = {};
+            AppState.tempSlotSettings[deviceId][0][0] = nextEnabledState;
+
+            const actionText = nextEnabledState ? `已恢復啟用【${devObj.name}】！` : `已一鍵停用【${devObj.name}】！`;
+
+            if (IS_CLOUD_API) {
+                try {
+                    await apiRequest(`/api/settings/${encodeURIComponent(deviceId)}`, {
+                        method: 'PUT',
+                        body: JSON.stringify({ deviceSettings: AppState.slotSettings[deviceId] })
+                    });
+                    showToast(actionText, nextEnabledState ? 'success' : 'warning');
+                    await syncWithCloud();
+                } catch (err) {
+                    showToast('雲端狀態更新失敗：' + err.message, 'error');
+                }
+            } else {
+                saveToLocalStorage();
+                initFormDeviceSelect();
+                renderSlotMatrix();
+                renderFormSlots();
+                renderAnnounceDeviceSlots();
+                showToast(actionText, nextEnabledState ? 'success' : 'warning');
+            }
+        }
+
+        async function saveAllSlotSettings() {
+            const deviceId = document.getElementById('admin-slot-device-select').value;
+            if (!AppState.tempSlotSettings || !AppState.tempSlotSettings[deviceId]) {
+                showToast('無設定可供儲存', 'warning');
+                return;
+            }
+
+            AppState.slotSettings[deviceId] = JSON.parse(JSON.stringify(AppState.tempSlotSettings[deviceId]));
+            const saveBtn = document.getElementById('btn-save-slots');
+
+            if (IS_CLOUD_API) {
+                saveBtn.disabled = true;
+                try {
+                    await apiRequest(`/api/settings/${encodeURIComponent(deviceId)}`, {
+                        method: 'PUT',
+                        body: JSON.stringify({ deviceSettings: AppState.slotSettings[deviceId] })
+                    });
+                    showToast('設備開放時段已成功儲存至雲端！', 'success');
+                    await syncWithCloud();
+                } catch (err) {
+                    showToast('雲端儲存失敗：' + err.message, 'error');
+                } finally {
+                    saveBtn.disabled = false;
+                }
+            } else {
+                saveToLocalStorage();
+                renderSlotMatrix();
+                renderAnnounceDeviceSlots();
+                showToast('設備開放時段已成功儲存至本地快取！', 'success');
+            }
+        }
+
+        // ==================== 動態讀取時段設定並繪製公告對照表 ====================
+
+        function renderAnnounceDeviceSlots() {
+            const container = document.getElementById('announce-device-slots-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const daysMap = { 1: '週一', 2: '週二', 3: '週三', 4: '週四', 5: '週五' };
+            const badgeBgMap = {
+                'large-format': 'bg-indigo-50 text-indigo-600',
+                'packaging-cut': 'bg-sky-50 text-sky-600',
+                'uv-printer': 'bg-rose-50 text-rose-600',
+                'digital-screen': 'bg-emerald-50 text-emerald-600',
+                'laser-cut': 'bg-amber-50 text-amber-600'
+            };
+            const iconColorMap = {
+                'large-format': 'text-indigo-400',
+                'packaging-cut': 'text-sky-400',
+                'uv-printer': 'text-rose-400',
+                'digital-screen': 'text-emerald-400',
+                'laser-cut': 'text-amber-400'
+            };
+
+            DEVICES.forEach(dev => {
+                const disabled = isDeviceDisabled(dev.id);
+                let cardHTML = `
+                    <div class="${disabled ? 'bg-slate-50/80 border-rose-100' : 'bg-white border-slate-100'} p-4 rounded-2xl border shadow-sm space-y-3.5 transition-all">
+                        <div class="flex justify-between items-center">
+                            <span class="${disabled ? 'bg-rose-100 text-rose-600' : (badgeBgMap[dev.id] || 'bg-slate-50 text-slate-600')} text-[10px] font-bold px-2 py-0.5 rounded-full">${dev.name}</span>
+                            <i class="fa-solid ${disabled ? 'fa-wrench text-rose-400' : `${dev.icon} ${iconColorMap[dev.id] || 'text-slate-400'}`} text-sm"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-black ${disabled ? 'text-slate-400 line-through' : 'text-slate-800'} text-sm sm:text-base">${dev.name.replace('機', '')}</h4>
+                            <p class="text-[10px] ${disabled ? 'text-rose-500 font-bold' : 'text-slate-400'} mt-0.5">${disabled ? '設備停用維護中' : '開放預約時段對照'}</p>
+                        </div>
+                        <div class="space-y-2 text-xs text-slate-500 border-t border-slate-100 pt-3">
+                `;
+
+                if (disabled) {
+                    cardHTML += `
+                        <div class="py-8 px-2 text-center bg-white/80 border border-dashed border-rose-200 rounded-xl space-y-1.5">
+                            <span class="inline-block px-2.5 py-1 bg-rose-50 text-rose-600 font-black text-[11px] rounded-full">暫停開放預約</span>
+                            <p class="text-[10px] text-slate-400">目前設備停用中</p>
+                        </div>
+                    `;
+                } else {
+                    for (let day = 1; day <= 5; day++) {
+                        const openSlots = [];
+                        TIME_SLOTS.forEach(slot => {
+                            const isOpen = AppState.slotSettings[dev.id]?.[day]?.[slot.value] !== false;
+                            if (isOpen) openSlots.push(slot.value);
+                        });
+
+                        cardHTML += `
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="font-semibold shrink-0 text-slate-600">${daysMap[day]}</span>
+                                <div class="flex flex-col items-end gap-0.5">
+                        `;
+
+                        if (openSlots.length > 0) {
+                            const mergedLabels = getMergedTimeLabel(openSlots).split(', ');
+                            mergedLabels.forEach(label => {
+                                cardHTML += `<span class="font-mono text-[11px] leading-relaxed text-slate-500">${label}</span>`;
+                            });
+                        } else {
+                            cardHTML += `<span class="font-mono text-[11px] leading-relaxed text-slate-400">不開放</span>`;
+                        }
+
+                        cardHTML += `
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+
+                cardHTML += `
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHTML;
+            });
+        }
+
+        // ==================== Toast 提示框 ====================
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = "p-3.5 rounded-xl shadow-xl border flex items-center gap-3 bg-white border-slate-100 transform translate-y-2 opacity-0 transition-all duration-300 pointer-events-auto cursor-pointer";
+
+            let icon = '';
+            if (type === 'success') {
+                icon = '<div class="bg-emerald-100 text-emerald-600 p-2 rounded-lg"><i class="fa-solid fa-circle-check text-base"></i></div>';
+            } else if (type === 'error') {
+                icon = '<div class="bg-rose-100 text-rose-600 p-2 rounded-lg"><i class="fa-solid fa-circle-exclamation text-base"></i></div>';
+            } else if (type === 'warning') {
+                icon = '<div class="bg-amber-100 text-amber-600 p-2 rounded-lg"><i class="fa-solid fa-triangle-exclamation text-base"></i></div>';
+            } else {
+                icon = '<div class="bg-sky-100 text-sky-600 p-2 rounded-lg"><i class="fa-solid fa-circle-info text-base"></i></div>';
+            }
+
+            toast.innerHTML = `
+                ${icon}
+                <div class="flex-1">
+                    <p class="text-xs font-black text-slate-800 leading-normal">${escapeHtml(message)}</p>
+                </div>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            const autoClose = setTimeout(() => closeToast(toast), 4000);
+            toast.onclick = () => {
+                clearTimeout(autoClose);
+                closeToast(toast);
+            };
+        }
+
+        function closeToast(toastElement) {
+            toastElement.classList.add('opacity-0', 'scale-95');
+            setTimeout(() => toastElement.remove(), 300);
+        }
+
+        // ==================== 共用語法 ====================
+
+        function padZero(num) {
+            return String(num).padStart(2, '0');
+        }
+
+        function formatDateYMD(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = padZero(dateObj.getMonth() + 1);
+            const d = padZero(dateObj.getDate());
+            return `${y}-${m}-${d}`;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "vcd-equipment-booking",
+  "version": "2.0.0",
+  "private": true,
+  "description": "視傳系設備預約系統 (Cloudflare Workers + Static Assets + D1)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:init:remote": "wrangler d1 execute vcd-booking-db --remote --file=./schema.sql",
+    "deploy": "wrangler deploy"
+  }
+}
